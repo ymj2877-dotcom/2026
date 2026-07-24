@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="ko" class="h-full bg-slate-50">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>학급 유인물 제출 관리 시스템</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Google Fonts: Inter & Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <style>
+    body {
+      font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="h-full flex flex-col text-slate-800 antialiased selection:bg-indigo-500 selection:text-white">
+
+  <!-- Top Navigation Header -->
+  <header class="bg-indigo-600 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="p-2 bg-white/10 rounded-lg backdrop-blur-sm">
+          <i class="fa-solid fa-clipboard-check text-xl sm:text-2xl text-indigo-200"></i>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight">학급 유인물 제출 관리</h1>
+          <p class="text-xs text-indigo-200 hidden sm:block">22명 학급 맞춤형 스마트 제출 체크 & 문자 발송 시스템</p>
+        </div>
+      </div>
+      <div class="flex items-center space-x-2">
+        <button id="btn-open-roster" class="inline-flex items-center space-x-1.5 px-3 py-1.5 bg-indigo-500 hover:bg-indigo-400 text-white text-xs sm:text-sm font-medium rounded-lg transition shadow-sm focus:outline-none focus:ring-2 focus:ring-white/50">
+          <i class="fa-solid fa-users-gear"></i>
+          <span class="hidden sm:inline">학생 명단 관리</span>
+        </button>
+        <button id="btn-reset-confirm" class="inline-flex items-center space-x-1.5 px-3 py-1.5 bg-indigo-700 hover:bg-indigo-800 text-indigo-100 text-xs sm:text-sm font-medium rounded-lg transition focus:outline-none">
+          <i class="fa-solid fa-rotate-right"></i>
+          <span class="hidden sm:inline">초기화</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Overview Card / Progress Section -->
+    <section class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 transition-all">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+        <div>
+          <div class="flex items-center space-x-2">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
+              학급 인원 <span id="stat-total">22</span>명
+            </span>
+            <span id="save-status-badge" class="text-xs text-emerald-600 font-medium flex items-center space-x-1">
+              <i class="fa-solid fa-circle-check text-[10px]"></i>
+              <span>자동 저장됨</span>
+            </span>
+          </div>
+          <div class="mt-2 flex items-center space-x-2">
+            <label for="doc-title" class="text-sm font-semibold text-slate-700 whitespace-nowrap">유인물 명:</label>
+            <input type="text" id="doc-title" value="개인정보 수집·이용 동의서" 
+                   class="w-full sm:w-80 px-3 py-1.5 text-sm font-medium border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" 
+                   placeholder="예: 가정통신문, 체험학습 신청서">
+          </div>
+        </div>
+
+        <!-- Metric Badges -->
+        <div class="flex items-center space-x-3 self-end md:self-auto">
+          <div class="bg-emerald-50 border border-emerald-200/60 rounded-xl px-4 py-2 text-center min-w-[90px]">
+            <span class="block text-xs font-semibold text-emerald-600 uppercase tracking-wider">제출 완료</span>
+            <span class="text-xl font-bold text-emerald-700"><span id="stat-done">0</span> <span class="text-xs font-normal text-emerald-600">명</span></span>
+          </div>
+          <div class="bg-rose-50 border border-rose-200/60 rounded-xl px-4 py-2 text-center min-w-[90px]">
+            <span class="block text-xs font-semibold text-rose-600 uppercase tracking-wider">미제출</span>
+            <span class="text-xl font-bold text-rose-700"><span id="stat-pending">22</span> <span class="text-xs font-normal text-rose-600">명</span></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="space-y-1.5">
+        <div class="flex justify-between text-xs font-medium text-slate-600">
+          <span>제출 진행률</span>
+          <span id="stat-percent" class="font-bold text-indigo-600">0%</span>
+        </div>
+        <div class="w-full h-3.5 bg-slate-100 rounded-full overflow-hidden p-0.5 border border-slate-200/50">
+          <div id="progress-bar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-full transition-all duration-300 ease-out" style="width: 0%;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Controls & Filter Toolbar -->
+    <section class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200/80 shadow-sm">
+      <!-- Filter Tabs -->
+      <div class="flex items-center bg-slate-100 p-1 rounded-lg self-start sm:self-auto">
+        <button id="filter-all" class="filter-tab px-3 py-1.5 text-xs font-semibold rounded-md transition text-indigo-700 bg-white shadow-xs">
+          전체 (22)
+        </button>
+        <button id="filter-pending" class="filter-tab px-3 py-1.5 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition">
+          미제출 (<span id="filter-pending-count">22</span>)
+        </button>
+        <button id="filter-done" class="filter-tab px-3 py-1.5 text-xs font-semibold rounded-md text-slate-600 hover:text-slate-900 transition">
+          제출완료 (<span id="filter-done-count">0</span>)
+        </button>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="flex items-center justify-end space-x-2">
+        <button id="btn-select-all" class="px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition flex items-center space-x-1">
+          <i class="fa-solid fa-check-double text-slate-500"></i>
+          <span>모두 완료</span>
+        </button>
+        <button id="btn-clear-all" class="px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition flex items-center space-x-1">
+          <i class="fa-solid fa-xmark text-slate-500"></i>
+          <span>모두 해제</span>
+        </button>
+        <button id="btn-export-csv" class="px-2.5 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition flex items-center space-x-1">
+          <i class="fa-solid fa-file-excel text-emerald-600"></i>
+          <span>엑셀 저장</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Student Grid Section -->
+    <section>
+      <div id="student-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+        <!-- Student cards will be rendered dynamically by JavaScript -->
+      </div>
+    </section>
+
+    <!-- Parent Notification & SMS Panel -->
+    <section class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+        <div class="flex items-center space-x-2">
+          <div class="p-2 bg-amber-100 text-amber-700 rounded-lg">
+            <i class="fa-solid fa-comment-sms text-lg"></i>
+          </div>
+          <div>
+            <h2 class="text-base font-bold text-slate-800">미제출자 보호자 안내 문자 생성</h2>
+            <p class="text-xs text-slate-500">미제출 학생 명단이 실시간으로 메시지에 자동 반영됩니다.</p>
+          </div>
+        </div>
+
+        <!-- Message Template Selector -->
+        <div class="flex items-center space-x-2">
+          <label for="sms-template" class="text-xs font-semibold text-slate-600 whitespace-nowrap">어조 선택:</label>
+          <select id="sms-template" class="text-xs bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 font-medium outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="standard">기본 정중한 어조</option>
+            <option value="friendly">친근하고 다정한 어조</option>
+            <option value="urgent">긴급 제출 요청</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Generated SMS Preview Area -->
+      <div class="relative">
+        <textarea id="sms-text-area" rows="5" 
+                  class="w-full p-3.5 text-sm font-sans bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none transition text-slate-800 leading-relaxed resize-y"
+                  placeholder="미제출 대상자 안내 메시지가 이곳에 표시됩니다."></textarea>
+        <button id="btn-copy-sms" class="absolute top-3 right-3 px-2.5 py-1.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg shadow-xs transition flex items-center space-x-1">
+          <i class="fa-regular fa-copy text-indigo-600"></i>
+          <span>문구 복사</span>
+        </button>
+      </div>
+
+      <!-- SMS Action Controls -->
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
+        <div class="text-xs text-slate-500 flex items-center space-x-1">
+          <i class="fa-solid fa-circle-info text-amber-500"></i>
+          <span>스마트폰 환경에서 클릭 시 SMS 앱으로 메시지가 자동 연동됩니다.</span>
+        </div>
+
+        <div class="flex items-center space-x-2 w-full sm:w-auto">
+          <button id="btn-send-sms" class="flex-1 sm:flex-initial px-5 py-2.5 bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white font-semibold text-sm rounded-xl shadow-sm transition flex items-center justify-center space-x-2">
+            <i class="fa-solid fa-paper-plane"></i>
+            <span>문자 발송 앱 연동</span>
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Roster Management Modal -->
+  <div id="roster-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden opacity-0 transition-opacity duration-200">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full p-6 space-y-4 transform scale-95 transition-transform duration-200">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-lg font-bold text-slate-800 flex items-center space-x-2">
+          <i class="fa-solid fa-users-gear text-indigo-600"></i>
+          <span>학생 명단 및 연락처 관리</span>
+        </h3>
+        <button id="btn-close-roster" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-500">
+        줄바꿈으로 구별하여 총 22명의 이름 또는 <strong>[이름, 전화번호]</strong> 형태로 한 번에 수정할 수 있습니다.<br>
+        예: <code class="bg-slate-100 px-1 py-0.5 rounded text-indigo-600 font-mono">1번 김철수, 010-1234-5678</code>
+      </p>
+
+      <div>
+        <textarea id="roster-input" rows="10" class="w-full p-3 font-mono text-xs bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:bg-white outline-none leading-relaxed"></textarea>
+      </div>
+
+      <div class="flex items-center justify-between pt-2">
+        <button id="btn-reset-roster-default" class="px-3 py-2 text-xs text-slate-600 hover:text-slate-900 font-medium hover:bg-slate-100 rounded-lg transition">
+          기본 명단으로 복원
+        </button>
+        <div class="flex items-center space-x-2">
+          <button id="btn-cancel-roster" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg transition">취소</button>
+          <button id="btn-save-roster" class="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-sm transition">저장하기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Confirm Modal (Replaces browser confirm) -->
+  <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 hidden opacity-0 transition-opacity duration-200">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-sm w-full p-5 text-center space-y-4">
+      <div class="w-12 h-12 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto text-xl">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+      </div>
+      <div>
+        <h4 id="confirm-modal-title" class="text-base font-bold text-slate-800">상태 초기화</h4>
+        <p id="confirm-modal-desc" class="text-xs text-slate-500 mt-1">모든 학생의 유인물 제출 상태를 미제출로 초기화하시겠습니까?</p>
+      </div>
+      <div class="flex items-center justify-center space-x-2 pt-2">
+        <button id="btn-confirm-cancel" class="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition">취소</button>
+        <button id="btn-confirm-action" class="w-full py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold rounded-xl transition shadow-xs">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col space-y-2 pointer-events-none"></div>
+
+  <script>
+    // App State Configuration
+    const TOTAL_STUDENTS = 22;
+    const LOCAL_STORAGE_KEY = 'classroom_submission_app_v2';
+
+    // Default 22 Students Initializer
+    function getDefaultRoster() {
+      return Array.from({ length: TOTAL_STUDENTS }, (_, i) => ({
+        id: i + 1,
+        name: `${i + 1}번 학생`,
+        phone: '',
+        submitted: false
+      }));
+    }
+
+    let appData = {
+      docTitle: '개인정보 수집·이용 동의서',
+      students: getDefaultRoster(),
+      currentFilter: 'all', // 'all', 'pending', 'done'
+      smsTemplate: 'standard'
+    };
+
+    // DOM Elements Reference
+    const studentGrid = document.getElementById('student-grid');
+    const docTitleInput = document.getElementById('doc-title');
+    const statTotal = document.getElementById('stat-total');
+    const statDone = document.getElementById('stat-done');
+    const statPending = document.getElementById('stat-pending');
+    const statPercent = document.getElementById('stat-percent');
+    const progressBar = document.getElementById('progress-bar');
+    const filterPendingCount = document.getElementById('filter-pending-count');
+    const filterDoneCount = document.getElementById('filter-done-count');
+    const smsTextArea = document.getElementById('sms-text-area');
+    const smsTemplateSelect = document.getElementById('sms-template');
+    const saveStatusBadge = document.getElementById('save-status-badge');
+
+    // LocalStorage Load / Save Helpers
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed.students && parsed.students.length === TOTAL_STUDENTS) {
+            appData.students = parsed.students;
+          } else {
+            appData.students = getDefaultRoster();
+          }
+          if (parsed.docTitle) appData.docTitle = parsed.docTitle;
+          if (parsed.smsTemplate) appData.smsTemplate = parsed.smsTemplate;
+        }
+      } catch (e) {
+        console.error('Failed to load local storage state:', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify({
+          docTitle: appData.docTitle,
+          students: appData.students,
+          smsTemplate: appData.smsTemplate
+        }));
+        showSaveStatus();
+      } catch (e) {
+        console.error('Failed to save state:', e);
+      }
+    }
+
+    function showSaveStatus() {
+      saveStatusBadge.classList.remove('opacity-0');
+      saveStatusBadge.classList.add('opacity-100');
+    }
+
+    // Custom Toast Notification System (replaces alert)
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      
+      let iconClass = 'fa-circle-info text-indigo-500';
+      if (type === 'success') iconClass = 'fa-circle-check text-emerald-500';
+      if (type === 'warning') iconClass = 'fa-triangle-exclamation text-amber-500';
+      if (type === 'error') iconClass = 'fa-circle-xmark text-rose-500';
+
+      toast.className = 'pointer-events-auto bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-lg border border-slate-700 flex items-center space-x-2.5 transition-all duration-300 transform translate-y-2 opacity-0';
+      toast.innerHTML = `<i class="fa-solid ${iconClass} text-sm"></i><span>${message}</span>`;
+
+      container.appendChild(toast);
+
+      // Trigger animation
+      setTimeout(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      }, 10);
+
+      // Remove after timeout
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    // Render Student Cards Grid
+    function renderGrid() {
+      studentGrid.innerHTML = '';
+
+      const filteredStudents = appData.students.filter(s => {
+        if (appData.currentFilter === 'pending') return !s.submitted;
+        if (appData.currentFilter === 'done') return s.submitted;
+        return true;
+      });
+
+      if (filteredStudents.length === 0) {
+        studentGrid.innerHTML = `
+          <div class="col-span-full py-12 text-center bg-white rounded-2xl border border-dashed border-slate-200">
+            <i class="fa-solid fa-folder-open text-3xl text-slate-300 mb-2 block"></i>
+            <p class="text-sm text-slate-500 font-medium">해당 상태의 학생이 없습니다.</p>
+          </div>
+        `;
+      } else {
+        filteredStudents.forEach(s => {
+          const card = document.createElement('div');
+          
+          const isDone = s.submitted;
+          card.className = `group relative flex flex-col justify-between p-3.5 rounded-xl border-2 transition-all cursor-pointer select-none ${
+            isDone 
+              ? 'bg-emerald-50/70 border-emerald-400/80 hover:border-emerald-500 hover:shadow-sm' 
+              : 'bg-white border-slate-200 hover:border-indigo-300 hover:shadow-md'
+          }`;
+
+          card.onclick = () => toggleStudentStatus(s.id);
+
+          // Card markup
+          card.innerHTML = `
+            <div class="flex items-start justify-between">
+              <span class="text-xs font-bold ${isDone ? 'text-emerald-700' : 'text-slate-400'}">
+                #${s.id < 10 ? '0' + s.id : s.id}
+              </span>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                isDone ? 'bg-emerald-200/60 text-emerald-800' : 'bg-slate-100 text-slate-500'
+              }">
+                ${isDone ? '<i class="fa-solid fa-check text-[10px] mr-1"></i>완료' : '미제출'}
+              </span>
+            </div>
+
+            <div class="my-2.5">
+              <h3 class="text-sm font-bold ${isDone ? 'text-emerald-900 line-through opacity-80' : 'text-slate-800'} tracking-tight truncate">
+                ${escapeHtml(s.name)}
+              </h3>
+              ${s.phone ? `<p class="text-[11px] font-mono text-slate-400 truncate"><i class="fa-solid fa-phone text-[9px] mr-1"></i>${escapeHtml(s.phone)}</p>` : ''}
+            </div>
+
+            <div class="pt-2 border-t border-slate-100/80 flex items-center justify-between text-[11px]">
+              <span class="${isDone ? 'text-emerald-600 font-medium' : 'text-rose-500 font-medium'}">
+                ${isDone ? '제출 완료' : '클릭하여 제출'}
+              </span>
+              ${!isDone && s.phone ? `
+                <button onclick="event.stopPropagation(); sendIndividualSMS('${escapeHtml(s.name)}', '${escapeHtml(s.phone)}')" 
+                        title="보호자 개별 문자"
+                        class="p-1 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded transition">
+                  <i class="fa-solid fa-paper-plane"></i>
+                </button>
+              ` : ''}
+            </div>
+          `;
+
+          studentGrid.appendChild(card);
+        });
+      }
+
+      updateStatistics();
+      generateSMSText();
+    }
+
+    // Update Overview Stats & Progress
+    function updateStatistics() {
+      const total = appData.students.length;
+      const doneCount = appData.students.filter(s => s.submitted).length;
+      const pendingCount = total - doneCount;
+      const percent = Math.round((doneCount / total) * 100);
+
+      statTotal.textContent = total;
+      statDone.textContent = doneCount;
+      statPending.textContent = pendingCount;
+      statPercent.textContent = `${percent}%`;
+      progressBar.style.width = `${percent}%`;
+
+      filterPendingCount.textContent = pendingCount;
+      filterDoneCount.textContent = doneCount;
+    }
+
+    // Toggle Single Student Submission Status
+    function toggleStudentStatus(id) {
+      const student = appData.students.find(s => s.id === id);
+      if (student) {
+        student.submitted = !student.submitted;
+        saveState();
+        renderGrid();
+      }
+    }
+
+    // Generate Dynamic SMS Message Text
+    function generateSMSText() {
+      const docTitle = appData.docTitle || '유인물';
+      const unsubmittedStudents = appData.students.filter(s => !s.submitted);
+
+      if (unsubmittedStudents.length === 0) {
+        smsTextArea.value = `🎉 축하합니다! 학급 전체 학생(${TOTAL_STUDENTS}명)이 [${docTitle}] 제출을 완료하였습니다.`;
+        return;
+      }
+
+      const namesList = unsubmittedStudents.map(s => s.name).join(', ');
+      const template = smsTemplateSelect.value;
+
+      let text = '';
+
+      if (template === 'standard') {
+        text = `[학급 가정통신문 안내]\n안녕하세요, 담임교사입니다.\n\n오늘 제출 예정인 [${docTitle}] 유인물이 아직 제출되지 않은 학생이 있어 안내해 드립니다.\n\n📌 미제출 학생 (${unsubmittedStudents.length}명):\n${namesList}\n\n학생이 확인 후 내일 꼭 제출할 수 있도록 가정 내 지도 부탁드립니다. 감사합니다.`;
+      } else if (template === 'friendly') {
+        text = `[학급 안내]\n학부모님, 안녕하십니까? 담임교사입니다. 😊\n\n바쁘신 와중에 늘 협조해 주셔서 감사드립니다. 다름이 아니오라 학급 유인물 [${docTitle}] 미제출 학생 확인 안내드립니다.\n\n✏️ 제출 필요 학생: ${namesList}\n\n가방을 다시 한번 확인하시어 내일 보내주시면 감사하겠습니다! 좋은 하루 되세요.`;
+      } else if (template === 'urgent') {
+        text = `[긴급/학급유인물 제출 재안내]\n담임교사입니다.\n현재 [${docTitle}] 제출이 마감되었으나 아직 미제출 상태로 확인되어 긴급 안내드립니다.\n\n⚠️ 미제출 대상: ${namesList}\n\n원활한 학급 행정 처리를 위해 내일 아침 등교 시 즉시 제출 부탁드립니다.`;
+      }
+
+      smsTextArea.value = text;
+    }
+
+    // Send Individual SMS to Parent
+    window.sendIndividualSMS = function(name, phone) {
+      const docTitle = appData.docTitle || '유인물';
+      const body = `[학급 안내] 안녕하세요, 담임교사입니다. ${name} 학생의 [${docTitle}] 유인물이 아직 제출되지 않아 안내드립니다. 확인 후 제출 부탁드립니다.`;
+      window.location.href = `sms:${phone}?body=${encodeURIComponent(body)}`;
+    };
+
+    // Group SMS Action (Mobile URL Schema)
+    function sendGroupSMS() {
+      const unsubmitted = appData.students.filter(s => !s.submitted);
+      if (unsubmitted.length === 0) {
+        showToast('미제출 학생이 없습니다!', 'warning');
+        return;
+      }
+
+      const text = smsTextArea.value;
+      const encodedText = encodeURIComponent(text);
+      
+      // Redirect to native SMS protocol
+      window.location.href = `sms:?body=${encodedText}`;
+    }
+
+    // Copy SMS Content to Clipboard
+    function copySMSToClipboard() {
+      const content = smsTextArea.value;
+      if (!content) return;
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(content).then(() => {
+          showToast('안내 문구가 클립보드에 복사되었습니다.', 'success');
+        }).catch(() => fallbackCopyText(content));
+      } else {
+        fallbackCopyText(content);
+      }
+    }
+
+    function fallbackCopyText(text) {
+      smsTextArea.select();
+      try {
+        document.execCommand('copy');
+        showToast('안내 문구가 클립보드에 복사되었습니다.', 'success');
+      } catch (err) {
+        showToast('복사에 실패했습니다. 수동으로 복사해 주세요.', 'error');
+      }
+    }
+
+    // Export CSV Report Function
+    function exportToCSV() {
+      const docTitle = appData.docTitle || '유인물';
+      const today = new Date().toISOString().slice(0, 10);
+      
+      let csv = '\uFEFF번호,이름,연락처,제출여부\n';
+      appData.students.forEach(s => {
+        csv += `"${s.id}","${s.name}","${s.phone || '-'}","${s.submitted ? '제출 완료' : '미제출'}"\n`;
+      });
+
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      link.setAttribute('href', url);
+      link.setAttribute('download', `유인물제출현황_${docTitle}_${today}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('제출 현황이 CSV 엑셀 파일로 다운로드되었습니다.', 'success');
+    }
+
+    // Roster Management Modal Handlers
+    const rosterModal = document.getElementById('roster-modal');
+    const rosterInput = document.getElementById('roster-input');
+
+    function openRosterModal() {
+      // Format current roster to textarea input
+      rosterInput.value = appData.students.map(s => {
+        return s.phone ? `${s.name}, ${s.phone}` : `${s.name}`;
+      }).join('\n');
+
+      rosterModal.classList.remove('hidden');
+      setTimeout(() => {
+        rosterModal.classList.remove('opacity-0');
+        rosterModal.querySelector('div').classList.remove('scale-95');
+      }, 10);
+    }
+
+    function closeRosterModal() {
+      rosterModal.classList.add('opacity-0');
+      rosterModal.querySelector('div').classList.add('scale-95');
+      setTimeout(() => {
+        rosterModal.classList.add('hidden');
+      }, 200);
+    }
+
+    function saveRosterFromInput() {
+      const lines = rosterInput.value.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+      
+      if (lines.length === 0) {
+        showToast('학생 이름을 하나 이상 입력해 주세요.', 'warning');
+        return;
+      }
+
+      // Re-map up to 22 students
+      const newStudents = [];
+      for (let i = 0; i < TOTAL_STUDENTS; i++) {
+        const line = lines[i];
+        let name = `${i + 1}번 학생`;
+        let phone = '';
+
+        if (line) {
+          if (line.includes(',')) {
+            const parts = line.split(',');
+            name = parts[0].trim();
+            phone = parts[1].trim();
+          } else {
+            name = line;
+          }
+        }
+
+        // Keep existing submission status if ID matches
+        const existing = appData.students.find(s => s.id === i + 1);
+        newStudents.push({
+          id: i + 1,
+          name: name,
+          phone: phone,
+          submitted: existing ? existing.submitted : false
+        });
+      }
+
+      appData.students = newStudents;
+      saveState();
+      renderGrid();
+      closeRosterModal();
+      showToast('학생 명단이 저장되었습니다.', 'success');
+    }
+
+    // Confirmation Modal System (Replaces window.confirm)
+    const confirmModal = document.getElementById('confirm-modal');
+    let confirmCallback = null;
+
+    function openConfirmModal(title, desc, onConfirm) {
+      document.getElementById('confirm-modal-title').textContent = title;
+      document.getElementById('confirm-modal-desc').textContent = desc;
+      confirmCallback = onConfirm;
+
+      confirmModal.classList.remove('hidden');
+      setTimeout(() => confirmModal.classList.remove('opacity-0'), 10);
+    }
+
+    function closeConfirmModal() {
+      confirmModal.classList.add('opacity-0');
+      setTimeout(() => confirmModal.classList.add('hidden'), 200);
+      confirmCallback = null;
+    }
+
+    // Event Listeners Setup
+    function setupEventListeners() {
+      // Document title input change
+      docTitleInput.addEventListener('input', (e) => {
+        appData.docTitle = e.target.value;
+        saveState();
+        generateSMSText();
+      });
+
+      // Filter tab toggles
+      document.getElementById('filter-all').onclick = (e) => setFilter('all', e.target);
+      document.getElementById('filter-pending').onclick = (e) => setFilter('pending', e.target);
+      document.getElementById('filter-done').onclick = (e) => setFilter('done', e.target);
+
+      // Select All / Clear All
+      document.getElementById('btn-select-all').onclick = () => {
+        appData.students.forEach(s => s.submitted = true);
+        saveState();
+        renderGrid();
+        showToast('모든 학생이 제출 완료로 변경되었습니다.', 'success');
+      };
+
+      document.getElementById('btn-clear-all').onclick = () => {
+        appData.students.forEach(s => s.submitted = false);
+        saveState();
+        renderGrid();
+        showToast('모든 학생이 미제출 상태로 변경되었습니다.', 'info');
+      };
+
+      // Reset Button Modal Trigger
+      document.getElementById('btn-reset-confirm').onclick = () => {
+        openConfirmModal('상태 초기화', '모든 학생의 제출 상태를 초기화하시겠습니까?', () => {
+          appData.students.forEach(s => s.submitted = false);
+          saveState();
+          renderGrid();
+          showToast('제출 상태가 초기화되었습니다.', 'info');
+        });
+      };
+
+      // Export CSV
+      document.getElementById('btn-export-csv').onclick = exportToCSV;
+
+      // SMS Actions
+      document.getElementById('btn-copy-sms').onclick = copySMSToClipboard;
+      document.getElementById('btn-send-sms').onclick = sendGroupSMS;
+      smsTemplateSelect.onchange = (e) => {
+        appData.smsTemplate = e.target.value;
+        saveState();
+        generateSMSText();
+      };
+
+      // Roster Modal Events
+      document.getElementById('btn-open-roster').onclick = openRosterModal;
+      document.getElementById('btn-close-roster').onclick = closeRosterModal;
+      document.getElementById('btn-cancel-roster').onclick = closeRosterModal;
+      document.getElementById('btn-save-roster').onclick = saveRosterFromInput;
+      document.getElementById('btn-reset-roster-default').onclick = () => {
+        rosterInput.value = getDefaultRoster().map(s => s.name).join('\n');
+      };
+
+      // Confirm Modal Events
+      document.getElementById('btn-confirm-cancel').onclick = closeConfirmModal;
+      document.getElementById('btn-confirm-action').onclick = () => {
+        if (confirmCallback) confirmCallback();
+        closeConfirmModal();
+      };
+    }
+
+    function setFilter(filterType, targetBtn) {
+      appData.currentFilter = filterType;
+      document.querySelectorAll('.filter-tab').forEach(btn => {
+        btn.classList.remove('bg-white', 'text-indigo-700', 'shadow-xs');
+        btn.classList.add('text-slate-600');
+      });
+      targetBtn.classList.add('bg-white', 'text-indigo-700', 'shadow-xs');
+      targetBtn.classList.remove('text-slate-600');
+      renderGrid();
+    }
+
+    // Helper HTML escape to prevent XSS
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '& letters;').replace(/"/g, '&quot;');
+    }
+
+    // Application Initialization
+    window.onload = function() {
+      loadState();
+      docTitleInput.value = appData.docTitle;
+      smsTemplateSelect.value = appData.smsTemplate;
+      setupEventListeners();
+      renderGrid();
+    };
+  </script>
+</body>
+</html>
